@@ -90,6 +90,14 @@ kh data download --source http --stocks 000001.SZ --period 1d
 kh data download --source tdx --stocks 000001.SZ,510300.SH --period 1d --start 20160101 --adj front,back
 kh data download --source tdx --stocks 000001.SZ --period 1m,5m --adj front --workers 4
 
+# tdx 后台 Key 模式（v3.4.2+）：不需要客户端，按用量扣积分
+kh config set tdx_aidata_key <KEY>
+kh data download --source tdx --tdx-mode cloud --stocks 600000.SH,830799.BJ --period 1d --adj none,front,back --max-credits 50
+
+# 复权检查（只读）与修复（v3.4.2+）
+kh data check-adjust --list-out bad.txt
+kh data download --source tdx --tdx-mode cloud --period 1d --adj front,back --tdx-full-adjustment --file bad.txt
+
 # 同花顺（扶摇）：先配置 API Key，目前只支持日线
 kh config set ths_api_key <API_KEY>
 kh data download --source ths --pool hs300 --period 1d --adj none,front,back
@@ -105,6 +113,9 @@ kh data source test --source ths
 - tdx 需要先打开并登录通达信客户端；分钟线只读客户端“选项 → 盘后数据下载”（老版本在“系统”菜单）下到本地的数据（1 分钟线只能下最近 100 天、5 分钟线最近 700 天，以前下过的会留在本地），没下载的日期返回空，这不是下载失败，提示用户先在通达信里下载 1/5 分钟线。
 - tdx 并发导入（v3.4.1.16 起）：GUI 导入窗口提供「并发进程」（1～8，默认 4，自动记忆），CLI `--workers` 默认也是 4。同一只股票只由一个进程处理，不会并发写同一个 `.db`；客户端卡顿或断开时可调小，设成 1 即退回逐只串行（实测 8 进程日线反而慢于 4 进程）。
 - tdx 分钟线的前/后复权按日线全历史复权因子换算，和日线对得上。数据仅限本人使用。
+- tdx 后台 Key 模式（v3.4.2+）：`--tdx-mode cloud`，用官方 tdxaidata + 通达信个人版商城“数据服务 Key”（会员中心 → 积分和Key管理 → 创建 Key，勾选数据服务），约 700 根 K 线 1 积分；额外支持北交所、沪深指数日线、Tick。下载前显示积分预估，`--max-credits` 设本次上限，预估超过 500 积分需 `--confirm-cost`。Windows 安装包已带 tdxaidata，源码版/Linux 需 `pip install -U tdxaidata`，Mac 安装包暂不含。GUI 导入窗口选后台模式但未配 Key 时会提醒并给「开通」按钮。
+- v3.4.2 起 tdx 日线增量补数：库里已有前/后复权且补数区间内无除权时，按已有复权比例续算新行，不再每只取全历史重算（全市场补一天约 2 小时降到约 46 分钟）。
+- `kh data check-adjust`（v3.4.2+，只读、不扣积分、对所有数据源导入的库都适用）检查日线前/后复权是否在某天断开；`--list-out` 写出问题清单给 `--file` 用，修复加 `--tdx-full-adjustment` 按全历史重算。GUI：数据管理 → 复权检查，可一键带入 tdx 导入窗口。
 - 同花顺 Key 也可以用环境变量 `HITHINK_FINANCE_API_KEY` 提供。Key 无效或未配置时命令直接报错，不会退回其他数据源。
 - GUI 数据管理顶栏有“tdx数据导入”和“同花顺数据导入”两个入口；通达信客户端目录、同花顺 Key 都在 设置 → 数据设置 中配置。
 
@@ -112,6 +123,7 @@ kh data source test --source ths
 
 - GUI 的“从 Tushare 导入数据”与 `kh data download/sync --source tushare` 默认按交易日缺口增量写入软件设置里的全局 DuckDB 回测目录（仅在显式配置 `tushare_data_path`、`KH_TUSHARE_DATA_ROOT` 或 `--data-root` 时写独立目录）。原始价始终保存，可选同时生成前复权、后复权列。
 - 增量模式只检查用户选定的日期范围，不会再自动扩展到数据库全部历史区间；v3.4.1.16 起按随包上市日期表自动跳过上市前日期，接口正常返回空的停牌日按“无行情”处理不再记“待核验”或报部分失败，没有新行情写入时不再整段重算复权。
+- v3.4.1.17 起各数据源（Tushare、BaoStock、tdx、同花顺、MiniQMT/大QMT、HTTP 桥接，界面和 CLI）统一用数据目录下的 `download_ledger.sqlite3` 做续传和增量：先按记录确定缺口，已完整的证券不再逐只打开核对；记录缺失、库文件被其他程序改过、或缺口不在尾部时自动退回逐日核对。`--force` 不读也不写记录。用户怀疑“已是最新”但数据不全时，可加 `--force` 重下该区间，或删掉 `download_ledger.sqlite3`（只是记录，不含行情）让下次重新逐日核对。
 - 分钟线按每日记录数检查完整性：完整 1 分钟日为 241 根，完整 5 分钟日为 48 根（Tushare 含 09:30 共 49 根同样视为完整日）；当天只有部分记录时会重新补充。
 - 网络、权限、限流和服务端错误与“正常无行情”分开处理，不会再把接口失败显示成“成功写入 0 条”。
 - Tushare GUI 默认使用短锁写入：每只股票写完立即释放 `.db`，任务收尾再批量更新 `metadata.db`。
