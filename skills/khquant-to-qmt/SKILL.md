@@ -73,6 +73,8 @@ description: 把看海量化 khQuant 的回测策略（.py + .kh）迁移到迅�
 | `requests`、`urllib`、读写文件 | 白名单和路径问题（A8） |
 | `.kh` 的 `trigger.type` 为 `tick` 或 `custom` | A11、C13 |
 | `.kh` 的 `trade_cost`：`stamp_tax_mode`、`flow_fee`、过户费 | B15 |
+| `.kh` 的 `risk.enabled: true` | B20 |
+| 股票池含科创板（688/689）、北交所，或手写 `volume` | B19 |
 | 成交量限制（软件设置里开启） | B17、C5 |
 | 股票池全是 T+0 ETF | B7、C4 |
 | `random`（内置案例的随机参数） | 改成固定值，否则两边没法对比 |

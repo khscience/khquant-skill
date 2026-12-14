@@ -19,6 +19,13 @@ tdx 品种范围：沪深 A 股、沪深 ETF（不含 LOF）、`000300.SH` 日�
 
 所有数据源写入 DuckDB 时，K 线 `volume` 统一以“手”存储，`amount` 以元存储。
 
+## 综合数据管理与复权口径（v3.5.0+）
+
+- 数据管理器新增「统一数据下载」「数据体检与维护」「数据库全景」三个入口，命令行是 `kh data hub`。多数据源按顺序补缺、只读体检、无损空间整理、全景统计都看 `data-hub.md`。
+- v3.5.0 起回测读前/后复权时，用不复权价加除权记录现算，各数据源结果一致；没有除权记录的证券照旧用库里预存的复权列；指数、可转债、债券/回购不复权。想回到预存列设 `dynamic_adjustment_mode: stored` 或环境变量 `KH_DYNAMIC_ADJUSTMENT=stored`，详见 `data-hub.md`。
+- `kh data download`、`kh data sync` 完成后默认顺带同步除权记录（只用通达信客户端或 MiniQMT 这类免费来源，不动用后台 Key，失败只提示），`--no-sync-actions` 关闭。
+- 数据写入防护：有成交但开高低收全为 0、或收盘价 ≤0 的 K 线一律拒绝写入。
+
 ## 下载数据
 
 ### 基本用法
@@ -61,6 +68,7 @@ kh data download --source baostock --file stocks.csv
 | `--force` | 否 | 强制覆写已有数据 |
 | `--workers` | `2`（tdx 默认 `4`） | 并行进程数（v3.4.1.16 起 tdx 支持 1～8，默认 4） |
 | `--db-write-mode` | `auto` | DuckDB 写库模式：`auto`/`normal`/`short-lock` |
+| `--no-sync-actions` | 否 | v3.5.0+：下载后不自动同步除权记录（默认同步，用于现算前/后复权） |
 
 ### 典型场景
 

@@ -33,11 +33,11 @@
 | `trade_cost.slippage` | 滑点类型选「按成交额比例」，滑点值填 0 | 兼容层自己处理滑点：`commission` 模式折进佣金，`price` 模式加进委托价。界面再填会重复计算 |
 | `trade_cost.commission_rate` | 手续费类型选「按成交额比例」；买入佣金、平昨佣金、平今佣金三项都填 `[设置]` 行打印的同一个数 | 这个数等于佣金率 + 过户费 0.00001（股票，2022-04-29 之后口径）+ 单边滑点比例（`slippage_mode='commission'` 时），已换算成百分数。卖出取哪一框手册没写清，三框填一样就不用管。实测买入、卖出扣费和这个数分毫不差 |
 | `trade_cost.min_commission` | 最低佣金（元） | |
-| `trade_cost.stamp_tax_rate` | 卖出印花税（%）；买入印花税填 0 | 回测区间跨 2023-08-28 且 `.kh` 里写了 `"stamp_tax_mode": "a_share_legal"` 时，QMT 只能填一个值：分两段回测或接受误差 |
+| `trade_cost.stamp_tax_rate` | 卖出印花税（%）；买入印花税填 0 | 回测区间跨 2023-08-28 且 `.kh` 里写了 `"stamp_tax_mode": "a_share_legal"` 时，QMT 只能填一个值：分两段回测或接受误差。khQuant v3.5.0 GUI 新建配置默认就是 `a_share_legal`，且 2008-09-19 前买卖双边征收（0.1%～0.5%）；兼容层只分 2023-08-28 前后两段，区间早于 2008-09-19 时要在报告里说明 |
 | `trade_cost.flow_fee` | 无对应项 | 每笔固定费用，金额很小时忽略；不小时折算进佣金率并在报告里说明 |
 | 设置里的「成交量限制」参与率 | 最大成交比例（%） | **界面默认是 0，要改成 100**（khQuant 没开成交量限制时）。开了成交量限制就填参与率的百分数；剩余数量怎么处理手册未写（not-supported.md C5） |
-| `backtest.min_volume` | 无 | 兼容层按 100 股整数倍计算 |
-| `risk.*` | 无 | khQuant 的 `risk` 配置本身不自动执行，迁移时不用管 |
+| `backtest.min_volume` | 无 | 兼容层按 100 股整数倍计算。khQuant v3.5.0 起科创板 200 股起 1 股递增、北交所 100 股起 1 股递增（not-supported.md B19），这两类股票股数会有差异 |
+| `risk.*` | 无 | 没有 `risk.enabled: true` 时不生效，迁移时不用管。khQuant v3.5.0 起 `enabled: true` 时仓位上限、每日成交笔数、亏损停买生效，兼容层没有模拟（not-supported.md B20），要写进策略或在报告里说明差异 |
 
 ## 4. 兼容层 `KH_CONFIG` 对照
 

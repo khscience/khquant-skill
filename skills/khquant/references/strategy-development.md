@@ -233,6 +233,18 @@ khMA(stock_code: str, period: int, field: str = 'close',
 - `fq` 与 khHistory 相同：默认跟随回测的复权方式，独立调用时为前复权。
 - 回测中不传 `end_time` 时自动以当前 K 线时间为截止（V3.4.1.7 起）；1m/5m/tick 周期在回测中不再检查电脑当前是否交易时段，夜间也能回测。实时运行时（不在回测中且未传 `end_time`）仍要求处于交易时段。
 
+### khKline — 任意周期 K 线（含多日周期）
+
+```
+khKline(symbol_list, period, bar_count, fields=None, end_time=None, fq=None, force_download=False)
+    -> Dict[str, DataFrame]
+```
+
+- `period` 支持 `'1m'`、`'5m'`、`'15m'`、`'1h'`、`'2h'`、`'1d'`、`'2d'`、`'3d'` 等；多日周期以每年第一个交易日为基准对齐。`bar_count` 最多 240。
+- 回测中不传 `end_time` 时以当前 K 线时间为截止；`fq` 默认跟随回测复权方式。
+- **v3.5.0 起日线及多日周期按回测时点截止**：时点早于 15:00 时不包含当天整根日线（那根是收盘后才有的完整数据，盘中读到就是未来数据）。时点 ≥15:00（如盘后回调）、`end_time` 只给日期（`'YYYYMMDD'`）、或日线回测按旧时钟在当根回调时，仍包含当天。用了 `khKline('1d'/'2d'…)` 的盘中策略（分钟/tick 触发、盘前回调），升级后结果可能变化。
+- 不在回测里、也不传 `end_time` 时是实时语义，当天日线是截至此刻的盘中快照。
+
 ### khTdxFormula — 调用通达信公式（V3.4.1.16 起）
 
 ```
@@ -267,6 +279,8 @@ my = khTdxFormula(data, '000001.SZ', 'MYIND', '10,20')        # 调用自编技�
 在回测数百只股票、跨越数年时，应避免在 `khHandlebar` 中反复调用 khDuckDB。推荐三步模式：
 
 **第一步 — 数据准备**（独立脚本，非策略文件）：使用 `khDuckWrite` 把预计算指标写入 DuckDB。
+
+> `khDuckWrite` 默认不让写 `open/high/low/close` 等内置行情列，确需改写时要传 `allow_builtin_fields=True`。v3.5.0 起改写或插入价格列时，只要有一行价格 ≤0，这只股票本次一行都不写，并抛出“数据质量校验失败”异常，整次调用中止，排在它后面的股票也不再写（NaN 不算坏值）。
 
 **第二步 — 策略 init**：注册指标字段，框架一次性加载到内存。
 
@@ -308,7 +322,7 @@ generate_signal(data: Dict, stock_code: str, price: float,
 | `data` | 数据对象 |
 | `stock_code` | 股票代码 |
 | `price` | 交易价格 |
-| `ratio` | **买入时** ≤1 为资金使用比例（0.5=50% 资金），>1 为目标股数（须为 100 整数倍）；**卖出时** 为持仓卖出比例（1.0=全部）|
+| `ratio` | **买入时** ≤1 为资金使用比例（0.5=50% 资金），>1 为目标股数（须符合申报数量规则，见下）；**卖出时** 为持仓卖出比例（1.0=全部）|
 | `action` | `'buy'` 或 `'sell'` |
 | `reason` | 交易原因 |
 
@@ -316,7 +330,8 @@ generate_signal(data: Dict, stock_code: str, price: float,
 
 **重要**：
 - 买入自动调用 `calculate_max_buy_volume` 验证资金充足性
-- `ratio > 1` 时必须为 100 的整数倍，否则返回空列表
+- `ratio > 1` 时股数必须符合申报数量规则，否则返回空列表：普通股票和基金为 100 的整数倍；v3.5.0 起科创板 200 股起、1 股递增，北交所 100 股起、1 股递增
+- 按比例买入、按比例卖出时自动按同一规则向下取整；卖出 1.0 会一次卖完全部可卖数量（含零股）
 - 指定股数超过最大可买入量时自动调整
 - **必须用 `signals.extend()`，不能用 `signals.append()`**
 
@@ -598,6 +613,7 @@ askPrice1~5, bidPrice1~5, askVol1~5, bidVol1~5, transactionNum
             "min_commission": 5.0,
             "commission_rate": 0.0003,
             "stamp_tax_rate": 0.001,
+            "stamp_tax_mode": "a_share_legal",
             "flow_fee": 0.1,
             "slippage": {
                 "type": "ratio",
@@ -629,6 +645,7 @@ askPrice1~5, bidPrice1~5, askVol1~5, bidVol1~5, transactionNum
         "post_market_time": "15:30:00"
     },
     "risk": {
+        "enabled": false,
         "position_limit": 0.95,
         "order_limit": 100,
         "loss_limit": 0.1
@@ -672,6 +689,8 @@ askPrice1~5, bidPrice1~5, askVol1~5, bidVol1~5, transactionNum
 | `"back"` | 后复权 |
 | `"front_ratio"` | 等比前复权 |
 | `"back_ratio"` | 等比后复权 |
+
+> v3.5.0 起前/后复权（含等比）在读库时用不复权价加除权记录现算，各数据源结果一致；没有除权记录的证券用库里预存的复权列；指数、可转债、债券/回购一律不复权。详见 `data-hub.md`。
 
 > 注意：.kh 配置中 `data.dividend_type` 默认为 `"none"`，如需前复权需显式设置为 `"front"`。而 `kh data download --adj` 参数默认为 `front`，两者默认值不同。
 
@@ -809,3 +828,5 @@ def khHandlebar(data: Dict) -> List[Dict]:
 | 信号未执行 | 用了 append 而非 extend | `signals.extend(buy_signals)` |
 | 指标计算异常 | 历史数据不足 | 检查数据长度 + try/except |
 | 读到未来数据 | khHistory 未传 current_time | 传入 `khGet(data, 'datetime_str')` |
+| 委托被拒“申报数量不合规” | 手写的 `volume` 不符合板块申报规则（v3.5.0+） | 用 `generate_signal` / `calculate_max_buy_volume` 算股数；科创板 200 股起、北交所 100 股起，其余 100 股整数倍 |
+| 升级 v3.5.0 后盘中策略结果变了 | `khKline` 日线/多日周期在 15:00 前不再含当天整根 | 这是去掉未来数据的修正；确需当天数据请改用分钟线 |

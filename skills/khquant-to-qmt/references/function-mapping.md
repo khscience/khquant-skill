@@ -60,7 +60,7 @@ df = df[[str(i).replace('-', '')[:8] < bar_time[:8] for i in df.index]].tail(N)
 | `khHistory(codes, fields, n, '1d', current_time=...)` | 上面的写法；`fq='pre'/'post'/'none'` 对应 `dividend_type='front'/'back'/'none'`，不写时用 `.kh` 的复权方式 |
 | `khMA(code, n, end_time=...)` | 上面取 n 根收盘价求均值，再按价格精度四舍五入；不足 n 根时跳过 |
 | MyTT 指标（`MA`、`EMA`、`MACD`、`KDJ`、`RSI`、`BOLL` 等） | 从 khQuant 的 `MyTT.py` 复制用到的函数进策略文件（纯 numpy/pandas）；或改用内置 `talib`（参数和口径要核对，例如 MyTT 的 `SMA` 是中国式 SMA，和 talib 的 SMA 不同） |
-| `khKline(code, '15m', n)` | `get_market_data_ex(..., period='15m')`，需要已下载 5m；最后一根是否收线自己判断 |
+| `khKline(code, '15m', n)` | `get_market_data_ex(..., period='15m')`，需要已下载 5m；最后一根是否收线自己判断。`khKline` 取 `1d`/`2d` 等日线周期时，khQuant v3.5.0 起 15:00 前不含当天整根，QMT 里要自己去掉当天那根 |
 | 缠论工具 `is_bottom_fractal` 等 | 从 `khChanLunTools.py` 复制用到的函数 |
 | `khTdxFormula(data, code, formula, ...)` | 大QMT 无法直接调用通达信公式（见 not-supported.md A15）；改用 MyTT/Python 现算，或在 khQuant 预计算导出 CSV 后在 `kh_init` 加载 |
 | `get_market_data_ex(subscribe=True)` | 回测里不要用；订阅模式有数量上限（单次不超过 500 只），回测一律 `subscribe=False` |
@@ -74,12 +74,12 @@ df = df[[str(i).replace('-', '')[:8] < bar_time[:8] for i in df.index]].tail(N)
 | 返回 `{'code', 'action': 'buy', 'price', 'volume'}` | `passorder(23, 1101, acct, code, 11, price, volume, C)` |
 | `'action': 'sell'` | `passorder(24, 1101, acct, code, 11, price, volume, C)` |
 | `volume` 单位是股 | `orderType=1101` 时股票的 `volume` 也是股 |
-| `generate_signal(data, code, price, ratio, 'buy')` | 自己算股数：`可用资金 × ratio ÷ (价格 × (1 + 滑点) × (1 + 佣金率))` 向下取整到 100 股，再扣最低佣金检查；或用 `orderType=1123`（按可用资金比例）让 QMT 算，但口径和 khQuant 不同 |
+| `generate_signal(data, code, price, ratio, 'buy')` | 自己算股数：`可用资金 × ratio ÷ (价格 × (1 + 滑点) × (1 + 佣金率))` 向下取整到 100 股（khQuant v3.5.0 起科创板 200 股起 1 股递增、北交所 100 股起 1 股递增），再扣最低佣金检查；或用 `orderType=1123`（按可用资金比例）让 QMT 算，但口径和 khQuant 不同 |
 | `generate_signal(..., 'sell')` 卖可卖数量 × ratio，取整到 100 股 | 用 `m_nCanUseVolume` 计算 |
 | 不写 `order_type`（市价单）按信号价成交 | 用指定价 `prType=11` 下单，价格要落在当根最低价和最高价之间，否则回测按收盘价成交 |
 | `prType=5`（最新价） | 回测里相当于按当根收盘价成交，和 khQuant 用开盘价下单的策略口径不同，不要混用 |
 
-手写信号常见问题：khQuant 不会替手写信号取整到 100 股，QMT 实盘里不足一手会废单（科创板 200 股起）。
+手写信号常见问题：khQuant 不会替手写信号取整，v3.5.0 起回测会直接拒绝不合规的数量（日志“申报数量不合规”），更早版本照样成交；QMT 实盘里不足一手会废单（科创板 200 股起）。
 
 **滑点**：QMT 回测参数里「滑点」一项的单位手册没写，不要依赖它，界面填 0，在代码里处理。两种做法：
 
@@ -111,8 +111,8 @@ if bar_low <= stop_price:
 
 **日内多次触发（先卖后买）**：同一次 `handlebar` 里先发卖单，再按「卖出后预计资金」算买入股数下买单。回测里卖出资金是否当根可用需实测（not-supported.md C3），不可用时把买单放到下一根。
 
-**涨跌停**：按 `preClose` × (1 ± 涨跌幅) 两位小数取整算出当日涨跌停价（科创板、创业板 20%，北交所 30%，其余 10%）。当根最高最低价超出这个区间时（复权价配不复权昨收、除权日、新股）跳过校验。khQuant 的规则（兼容层照做）：
-- 市价单（不写 `order_type` 的信号、`generate_signal`）不校验，收盘封涨停也照样成交；
+**涨跌停**：按 `preClose` × (1 ± 涨跌幅) 两位小数取整算出当日涨跌停价（科创板、创业板 20%，北交所 30%，其余 10%；khQuant v3.5.0 起主板 ST 按日线 `isST` 判断，2026-07-06 前 5%、之后 10%）。当根最高最低价超出这个区间时（复权价配不复权昨收、除权日、新股）跳过校验。khQuant 的规则（兼容层照做）：
+- 市价单（不写 `order_type` 的信号、`generate_signal`）不校验，收盘封涨停也照样成交；khQuant v3.5.0 起市价单遇一字板（开高低都在涨/跌停价）也拒绝，兼容层还没跟上，原生改写时可以自己加这条判断；
 - 回调当根发出的限价、止损、止损限价单：一字涨停不买、收盘封涨停不买（跌停同理），限价越出涨跌停直接拒单，拒单后不进挂单簿；
 - 挂单簿里的单：能成交的那根如果封板或限价越界，本根不成交、继续挂着；
 - 和复权方式无关：只要 `.kh` 的 `data.fields` 里有 `preClose` 就校验。khQuant 的 `preClose` 是不复权价，前复权回测里配上复权 K 线，部分日子会按不复权昨收误判（实测一个前复权限价单策略被拒了几笔）。

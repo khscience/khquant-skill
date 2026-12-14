@@ -146,13 +146,16 @@ kh web config.kh --host 0.0.0.0
 kh data list [--market SH|SZ|BJ] [--period 1d|1m|5m|tick]
 kh data stats
 kh data info <code>
-kh data download --source <src> [--stocks x] [--pool x] [--file x] [--period 1d] [--start x] [--end x] [--adj front] [--force] [--workers 2] [--db-write-mode auto|normal|short-lock]
+kh data download --source <src> [--stocks x] [--pool x] [--file x] [--period 1d] [--start x] [--end x] [--adj front] [--force] [--workers 2] [--db-write-mode auto|normal|short-lock] [--no-sync-actions]
 kh data scan [--period 1d] [--stocks x] [--start x] [--end x] [--fix] [--source x]
 kh data export <code> [--period 1d] [--start x] [--end x] [--output x]
 kh data repair [--db-path x] [--memory-limit 256MB]
 kh data update-pool
-kh data sync [--period 1d] [--source x] [--schedule HH:MM]
+kh data sync [--period 1d] [--source x] [--schedule HH:MM] [--no-sync-actions]
+kh data hub <status|scan|audit|actions|reconcile|estimate|sources|download|optimize|backups|overview> [--data-root x] [--json]
 ```
+
+`kh data hub`（v3.5.0+）是综合数据管理的命令行入口，子命令和参数见 `data-hub.md`：`status`、`sources`、`overview`、`estimate`、`reconcile`、`actions show`、`backups list`、`audit` 只读；`scan` 只写中心元数据库索引；`download`、`actions sync` 会写入；`optimize`、`backups clean` 会替换或删除文件，必须先 `--dry-run` 并确认。`kh data download/sync` 完成后默认同步除权记录，`--no-sync-actions` 关闭。
 
 数据源选项：`xtdata`（miniQMT 本地）、`baostock`（免费）、`tushare`（需 Token）、`tdx`（通达信本机客户端，仅 Windows，同 `tqcenter`，v3.4.1.16 起默认 `--workers 4`，支持 1～8）、`ths`（同花顺扶摇，需 API Key）、`http`（经桥接服务）。`--data-root` 目前支持 `ths`、`tdx`、`tushare`、`qmt_native`。tx（腾讯）数据源已在 v3.4.1.13 下线。v3.4.1.16 起，带 UTF-8 BOM 的 `.kh` 配置和策略文件在 `kh run`、`kh web`、`kh strategy` 中均可正常读取。
 

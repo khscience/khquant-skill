@@ -3,8 +3,8 @@
 > 看海量化回测平台 (KhQuant) 的 AI Skill 插件 — 用自然语言完成数据管理、策略开发、桌面/CLI/Web 回测、结果分析和故障排查，并能把 khQuant 回测策略迁移到大QMT 内置 Python。
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
-[![Version](https://img.shields.io/badge/version-1.4.4-blue.svg)](#版本)
-[![KhQuant](https://img.shields.io/badge/KhQuant-v3.4.2-green.svg)](https://khsci.com/khQuant/)
+[![Version](https://img.shields.io/badge/version-1.5.0-blue.svg)](#版本)
+[![KhQuant](https://img.shields.io/badge/KhQuant-v3.5.0-green.svg)](https://khsci.com/khQuant/)
 
 ---
 
@@ -14,7 +14,7 @@
 
 | Skill | 用途 | 内容 |
 |---|---|---|
-| `khquant` | 操作看海量化：配置、数据、策略、回测、结果分析 | 入口 `SKILL.md`（意图路由 + 执行原则）和九份 references（首次配置 / 数据管理 / 策略开发 / 回测执行 / Web 回测 / 结果分析 / 故障排查 / 命令速查 / 股票池规范） |
+| `khquant` | 操作看海量化：配置、数据、策略、回测、结果分析 | 入口 `SKILL.md`（意图路由 + 执行原则）和十份 references（首次配置 / 数据管理 / 综合数据管理 / 策略开发 / 回测执行 / Web 回测 / 结果分析 / 故障排查 / 命令速查 / 股票池规范） |
 | `khquant-to-qmt` | 把 khQuant 回测策略迁移到迅投大QMT 内置 Python 回测 | 入口 `SKILL.md`（迁移流程）、兼容层底稿 `kh_compat_qmt.py`、离线自检脚本 `offline_check.py`、四份 references（大QMT 做不到或做法不同的清单 / 回测设置对照 / 函数对照 / 转实盘注意事项） |
 
 安装后，Agent 会在用户提到“回测”“看海量化”“kh web”“DuckDB”“双均线”“MACD”等任务时加载 `khquant`；提到“把策略搬到QMT”“迁移到大QMT”“QMT回测和khQuant对不上”等任务时加载 `khquant-to-qmt`。
@@ -25,6 +25,7 @@
 
 - **首次配置** — 引导完成 `kh init` 初始化
 - **数据管理** — 下载、查看、导出、扫描、同步股票数据
+- **综合数据管理** — 多数据源按顺序补缺、只读体检、无损空间整理、数据库全景（`kh data hub`），前/后复权统一现算
 - **策略开发** — 创建、校验策略，理解回调函数与信号格式
 - **回测执行** — 运行回测、参数覆盖、生成 HTML 报告
 - **Web 工作台** — 导入项目、运行/停止回测、读取实时日志、查看报告和排查状态异常
@@ -37,10 +38,11 @@
 
 ## 适配版本
 
-- **当前 Skill 版本**：v1.4.5
+- **当前 Skill 版本**：v1.5.0
 - **`khquant-to-qmt`**：依据 KhQuant V3.4.1.11 源码和迅投内置 Python 手册（线上文件时间 2026-07-27）编写，2026-11-01 在券商版大QMT 实际回测验证；离线自检需要本机装有 KhQuant 和对应的本地数据
-- **主要匹配软件版本**：KhQuant v3.4.2
+- **主要匹配软件版本**：KhQuant v3.5.0
 - **基础兼容范围**：KhQuant v3.x
+- **需要 v3.5.0 的能力**：`kh data hub` 综合数据管理（统一数据下载、只读体检、无损空间整理、数据库全景）、前/后复权统一现算（`dynamic_adjustment_mode`、`KH_DYNAMIC_ADJUSTMENT`）、下载后自动同步除权记录（`--no-sync-actions`、`auto_sync_corporate_actions`）、科创板/北交所申报数量与 ST 涨跌幅撮合、`stamp_tax_mode: a_share_legal` 法定分段印花税、`risk.enabled` 框架风控；以及口径变化：胜率/盈亏比扣费计算、行情时间统一北京时间、`khKline` 日线 15:00 前不含当天。
 - **需要 v3.4.2 的能力**：tdx 后台 Key 模式（`--tdx-mode cloud`、`tdx_aidata_key`、`--max-credits`，官方 tdxaidata，不需要客户端）、`kh data check-adjust` 复权检查与 `--tdx-full-adjustment` 修复、tdx 日线增量续算复权。
 - **需要 v3.4.1.16 的能力**：策略里直接调用通达信公式 `khTdxFormula` / `khTdxFormulaClearCache`（仅 Windows，支持技术指标公式与沪深股票/ETF）、tdx 多进程并发导入（默认 4 进程，`--workers 1~8`）、Tushare 补数跳过上市前与停牌日不误报、带 UTF-8 BOM 的 `.kh` / 策略文件读取。
 - **需要 v3.4.1.13 的能力**：tdx（通达信）数据源（`--source tdx`，仅 Windows，需本机通达信客户端）、`kh data repair-front`。v3.4.1.13 起 tx（腾讯）数据源已下线，更早版本仍可使用 `--source tx`。
@@ -49,9 +51,16 @@
 - **需要 v3.4.0 的能力**：完整 `kh web` 工作台、手机临时访问、Linux Web 发行物、DuckDB 占用诊断，以及 BaoStock/Tushare 按交易日缺口增量补充。
 - **需要 v3.3.6 或更高版本的能力**：性能预设 `performance_preset`、`kh run --memory-profile`、`performance_framework_history_preload_days`、`kh tool parquet-cache`、`kh bridge` 以及 `--source http` 桥接数据源。
 
-低于 v3.4.0 时仍可使用基础配置、数据管理、策略开发和普通回测规则，但不要假设 Web 或新版数据管理能力存在；先运行 `kh version` 和对应命令的 `--help` 确认。
+低于 v3.4.0 时仍可使用基础配置、数据管理、策略开发和普通回测规则，但不要假设 Web 或新版数据管理能力存在；先运行 `kh version` 和对应命令的 `--help` 确认。低于 v3.5.0 时没有 `kh data hub`、复权现算和下载后除权同步，撮合仍按旧规则（没有科创板/北交所申报数量规则、`risk` 配置不生效、市价单不拦一字板），解释回测结果时要按用户的实际版本说。
 
 ## 更新日志
+
+### v1.5.0 (2026-12-13)
+
+- 适配 KhQuant V3.5.0：新增 `references/data-hub.md`，覆盖数据管理器三个新入口和 `kh data hub` 全部子命令（status / scan / audit / actions / reconcile / estimate / sources / download / optimize / backups / overview）及安全分级。
+- 补充前/后复权统一现算（指数、可转债、债券不复权，`stored` 回退方法）和下载后自动同步除权记录（只用免费来源，`--no-sync-actions` 关闭）。
+- 回测与策略文档补充申报数量、ST 涨跌幅、一字板拒市价单、复权昨收判涨跌停、`stamp_tax_mode`、`risk.enabled`；结果分析补充扣费后胜率口径；`khKline` 日线截止规则与 `khDuckWrite` 价格校验；故障排查新增“升级后结果变了”对照表。
+- `khquant-to-qmt` 迁移文档同步 v3.5.0 新规则，列出兼容层尚未模拟的差异（风控、申报数量、ST、一字板市价单、2008 年前印花税）。
 
 ### v1.4.5 (2026-12-02)
 
@@ -256,6 +265,7 @@ khquant-skill/
 │   └── references/
 │       ├── setup.md                首次配置
 │       ├── data-management.md      数据管理
+│       ├── data-hub.md             综合数据管理（kh data hub、复权现算、除权同步）
 │       ├── strategy-development.md 策略开发（含 API、MyTT 指标库、khTdxFormula、.kh 配置）
 │       ├── backtesting.md          回测执行
 │       ├── web-backtesting.md      Web 工作台、远程访问与状态排错
@@ -301,6 +311,7 @@ rmdir /S /Q "%USERPROFILE%\.claude\skills\khquant-to-qmt"
 
 ## 版本
 
+- **v1.5.0** — 适配 KhQuant V3.5.0：综合数据管理 `kh data hub`、复权统一现算、撮合/印花税/风控新规则与口径变化
 - **v1.4.5** — 适配 KhQuant V3.4.2：tdx 后台 Key 模式、复权检查与修复
 - **v1.4.4** — 适配 KhQuant V3.4.1.16：补齐 khTdxFormula 通达信公式调用、tdx 多进程并发、Tushare 补数修复、排错指南与 khquant-to-qmt 迁移说明
 - **v1.4.3** — tdx 盘后数据下载菜单路径更正，补 1/5 分钟线可下载天数

@@ -56,9 +56,12 @@ KH_CONFIG = {
     #            用限价单、盘前盘后挂单的策略多半选它：khQuant 限价成交的滑点不越过限价，常常等于没有滑点。
     # 两种模式 QMT 回测参数里的「滑点」都填 0。以离线自检推荐的为准。
     'slippage_mode': 'commission',
-    # 模拟 khQuant 的涨跌停拒单：市价单不校验；限价、止损单在行情有 preClose 时校验（和复权方式无关）。
+    # 模拟 khQuant 的涨跌停拒单：市价单不校验；限价、止损单在行情有 preClose 时校验。
     # .kh 的 data.fields 里没有 preClose 时 khQuant 不校验，这里改成 False。
     'check_price_limit': True,
+    # 复权回测的涨跌停昨收：True 用上一交易日同复权口径的日线收盘价（khQuant 2026-12-09 之后的版本）；
+    # False 直接用行情里的 preClose（khQuant v3.4.2 及更早版本的口径）。
+    'adjusted_pre_close': True,
     # T+1：None 表示按股票池自动判断（全部在 t0_codes 里才按 T+0）
     't_plus_1': None,
     't0_codes': [],                # 从 khQuant 的 data/T0型ETF.csv（或同目录其他 T0*.csv）复制需要的代码
@@ -332,8 +335,36 @@ def _limit_rate(code):
     return 0.10
 
 
-def _price_limits(code, bar):
+_ADJ_PRE_CLOSE = {}
+
+
+def _limit_pre_close(code, bar):
+    """涨跌停用的昨收价。行情里没有 preClose 时不校验（和 khQuant 一样）。
+    复权回测且 adjusted_pre_close=True 时，照 khQuant（2026-12-09 起）用上一交易日同复权口径的日线收盘价：
+    复权序列连续，上一交易日的复权收盘就是当日的复权昨收；取不到返回 0（跳过校验）。"""
     pre_close = _finite_positive(bar.get('preClose'))
+    if pre_close <= 0 or not KH_CONFIG.get('adjusted_pre_close', True):
+        return pre_close
+    if KH_CONFIG['dividend_type'] == 'none' or KH_CONFIG['period'] == 'tick':
+        return pre_close
+    date8 = _S.bar14[:8]
+    key = (code, date8)
+    if key not in _ADJ_PRE_CLOSE:
+        value = 0.0
+        try:
+            end14 = (datetime.strptime(date8, '%Y%m%d') - timedelta(days=1)).strftime('%Y%m%d') + '235959'
+            raw = _load([code], ['close'], end14, 1, period='1d')
+            df = raw.get(code) if raw else None
+            if df is not None and len(df):
+                value = _finite_positive(df['close'].iloc[-1])
+        except Exception:
+            value = 0.0
+        _ADJ_PRE_CLOSE[key] = value
+    return _ADJ_PRE_CLOSE[key]
+
+
+def _price_limits(code, bar):
+    pre_close = _limit_pre_close(code, bar)
     if pre_close <= 0:
         return None
     rate = _limit_rate(code)
@@ -368,7 +399,7 @@ def _outside_limits(action, price, up, down):
 def _limit_reject(order, bar):
     """回调当根发出的委托：khQuant 撮合前的涨跌停校验（khFrame 当根撮合路径）。返回拒单原因，空字符串表示通过。
     和 khQuant 一样：市价单不校验；限价、止损、止损限价单只要行情里有 preClose 且当根高低点落在
-    按昨收算出的涨跌停区间内就校验，和复权方式无关。拒单后委托作废，不进挂单簿。"""
+    按昨收算出的涨跌停区间内就校验（复权回测的昨收见 _limit_pre_close）。拒单后委托作废，不进挂单簿。"""
     if not KH_CONFIG['check_price_limit'] or order['order_type'] == 'market':
         return ''
     limits = _price_limits(order['code'], bar)

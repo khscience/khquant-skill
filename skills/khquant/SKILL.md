@@ -1,6 +1,6 @@
 ---
 name: khquant
-description: 当用户提到"回测"、"看海量化"、"kh命令"、"kh web"、"网页回测"、"跑策略"、"下载股票数据"、"查看回测结果"、"双均线"、"MACD"、"RSI策略"、"KDJ"、"布林带"、"miniQMT"、"BaoStock"、"Tushare"、"tdx数据源"、"通达信"、"通达信公式"、"khTdxFormula"、"khTdxFormulaClearCache"、"同花顺"、"扶摇"、"沪深300"、"A股"、".kh配置文件"、"策略开发"、"K线"、"DuckDB"、"量化交易"、"khHandlebar"、"khGet"、"khPrice"、"khIndex"、"khHistory"、"khDuckDB"、"khMA"、"generate_signal"、"khAddExtraFields"、"MyTT"、"技术指标"、"交易信号"时使用。本 skill 是看海量化回测平台 CLI (kh) 的自然语言入口，支持首次配置、数据管理、策略开发、桌面与网页回测、结果分析和故障排查。
+description: 当用户提到"回测"、"看海量化"、"kh命令"、"kh web"、"网页回测"、"跑策略"、"下载股票数据"、"查看回测结果"、"双均线"、"MACD"、"RSI策略"、"KDJ"、"布林带"、"miniQMT"、"BaoStock"、"Tushare"、"tdx数据源"、"通达信"、"通达信公式"、"khTdxFormula"、"khTdxFormulaClearCache"、"同花顺"、"扶摇"、"沪深300"、"A股"、".kh配置文件"、"策略开发"、"K线"、"DuckDB"、"数据中心"、"统一数据下载"、"数据体检"、"数据库全景"、"kh data hub"、"除权"、"复权"、"量化交易"、"khHandlebar"、"khGet"、"khPrice"、"khIndex"、"khHistory"、"khDuckDB"、"khMA"、"generate_signal"、"khAddExtraFields"、"MyTT"、"技术指标"、"交易信号"时使用。本 skill 是看海量化回测平台 CLI (kh) 的自然语言入口，支持首次配置、数据管理、策略开发、桌面与网页回测、结果分析和故障排查。
 ---
 
 # 看海量化回测平台 CLI 助手
@@ -15,9 +15,9 @@ description: 当用户提到"回测"、"看海量化"、"kh命令"、"kh web"、
 
 | 级别 | 命令类型 | 行为 |
 |------|---------|------|
-| **自动执行** | 查询类：`kh doctor`、`kh data stats/list/info`、`kh result list/show`、`kh strategy list/info/validate`、`kh tool trade-day/pool`、`kh tool parquet-cache stats/list/check`、`kh bridge status`、`kh config show`、`kh version` | 直接通过 Bash 运行，展示结果 |
-| **确认后执行** | 修改/生成类：`kh data download/scan --fix/sync/export`、`kh run`、`kh web`、`kh result report/compare`、`kh strategy create`、`kh config set/reset`、`kh tool parquet-cache build/use-readonly`、`kh bridge serve` | 先展示将要执行的命令，用 AskUserQuestion 确认后再执行 |
-| **必须确认** | 危险类：`kh result clean`、`kh tool parquet-cache clean`、`kh data repair`、`kh init`（会覆盖现有配置） | 明确告知风险，必须确认 |
+| **自动执行** | 查询类：`kh doctor`、`kh data stats/list/info`、`kh data hub status/sources/overview/estimate/reconcile/audit`、`kh data hub actions show`、`kh data hub backups list`、`kh result list/show`、`kh strategy list/info/validate`、`kh tool trade-day/pool`、`kh tool parquet-cache stats/list/check`、`kh bridge status`、`kh config show`、`kh version` | 直接通过 Bash 运行，展示结果 |
+| **确认后执行** | 修改/生成类：`kh data download/scan --fix/sync/export`、`kh data hub scan/download/actions sync`、`kh run`、`kh web`、`kh result report/compare`、`kh strategy create`、`kh config set/reset`、`kh tool parquet-cache build/use-readonly`、`kh bridge serve` | 先展示将要执行的命令，用 AskUserQuestion 确认后再执行 |
+| **必须确认** | 危险类：`kh result clean`、`kh tool parquet-cache clean`、`kh data repair`、`kh data hub optimize`、`kh data hub backups clean`（先 `--dry-run`）、`kh data hub actions sync --source tdx_cloud`（扣积分）、`kh init`（会覆盖现有配置） | 明确告知风险，必须确认 |
 
 ### 命令回显
 
@@ -41,6 +41,7 @@ Tushare Token、同花顺 API Key 等凭据不由 skill 直接处理。需要配
 |--------------|------|---------|
 | "第一次用"、"怎么开始"、"初始化"、"配置" | 首次配置 | `references/setup.md` |
 | "下载数据"、"股票池"、"数据源"、"同步"、"数据缺口"、"http数据源"、"桥接同步"、"tdx数据"、"通达信"、"同花顺"、"扶摇" | 数据管理 | `references/data-management.md` |
+| "数据中心"、"统一数据下载"、"数据体检"、"数据库全景"、"空间整理"、"kh data hub"、"除权记录"、"动态复权"、"复权现算"、"复权结果变了" | 综合数据管理（v3.5.0+） | `references/data-hub.md` |
 | "写策略"、"创建策略"、"回调函数"、"khHandlebar"、"khGet"、"khPrice"、"khIndex"、"khHistory"、"khDuckDB"、"khMA"、"khTdxFormula"、"khTdxFormulaClearCache"、"通达信公式"、"generate_signal"、"khAddExtraFields"、"MyTT"、"技术指标"、"MACD"、"RSI"、"KDJ"、"布林带"、".kh配置" | 策略开发 | `references/strategy-development.md` |
 | "跑回测"、"运行策略"、".kh文件"、"回测参数"、"性能设置"、"性能模式"、"内存模式"、"省内存"、"全量加载"、"balanced"、"low_memory"、"performance_preset"、"memory-profile" | 回测执行 | `references/backtesting.md` |
 | "回测结果"、"收益率"、"报告"、"对比"、"绩效" | 结果分析 | `references/results-analysis.md` |
@@ -58,7 +59,7 @@ Tushare Token、同花顺 API Key 等凭据不由 skill 直接处理。需要配
 ## Phase 2 — 前置检查
 
 首次交互时运行 `kh version`，检查版本号：
-- 如果版本为 **v3.x**（当前正式版为 v3.4.2），正常继续；涉及功能边界时以实际输出和当前源码为准
+- 如果版本为 **v3.x**（当前正式版为 v3.5.0），正常继续；涉及功能边界时以实际输出和当前源码为准
 - 如果版本为 **v2.x**，**停止执行**并提示用户：
   > 检测到你使用的是看海量化 v2 版本，本 skill 仅支持 v3。请前往官网升级：https://khsci.com/khQuant/
 - 如果 `kh` 命令不存在，提示用户先安装：
@@ -131,10 +132,21 @@ pip install numpy pandas duckdb matplotlib Pillow holidays requests psutil
 - Linux 固定使用 DuckDB 回测，不包含 PyQt 桌面界面、miniQMT/xtquant 和 Windows 实盘交易。服务器可用 `kh web --no-open`，长期公网使用建议监听 `127.0.0.1`，再通过 Nginx/Caddy 配置 HTTPS 域名和额外认证。
 - Linux 一键临时访问依赖官方 `cloudflared`；源码/wheel 不内置第三方二进制，可通过 PATH 提供，或设置 `KHQUANT_CLOUDFLARED_PATH`。
 - 默认配置保存到 `~/.khquant/settings.json`，权限为 `0600`；默认结果目录为 `~/khquant/backtest_results`；默认 Parquet 缓存位于 `${XDG_CACHE_HOME:-~/.cache}/khquant/parquet_cache_pack`。
-- Linux 回测默认以 `Asia/Shanghai` 解释行情时间，避免服务器时区不同导致跨平台结果漂移；Windows 与 macOS 不修改进程时区。
+- 行情时间按北京时间解释：v3.5.0 起所有平台都固定按 UTC+8 换算，回测结果与本机时区无关（更早版本只有 Linux 默认按 `Asia/Shanghai`）。
 - 股票库目录在 Linux 上优先使用标准大写 `SH/SZ/BJ`，同时兼容旧数据库的小写目录。
 - Linux 安装、升级和卸载以项目 `scripts/install.sh` 与 `docs/LINUX.md` 为准；安装脚本会校验 SHA256，并在升级前迁移旧版误存于包目录的回测结果。
 - 并发运行多个 CLI/网页回测时，每次运行使用独立临时 `.kh` 配置；启动新回测只清理一天前的残留文件，不能删除其他回测正在使用的配置。
+
+### v3.5.0 新增与口径变化
+
+- **综合数据管理**：数据管理器新增「统一数据下载」（按排好的数据源顺序只补真实缺口，tdx 后台和 Tushare 是收费源，第一次默认不勾）、「数据体检与维护」（只读体检 + 留底备份的无损空间整理）、「数据库全景」（只读统计）。命令行 `kh data hub`，用法见 `references/data-hub.md`。
+- **前/后复权统一现算**：读库时用不复权价加除权记录现算，各数据源一致；没有除权记录的证券用预存复权列；指数、可转债、债券/回购不复权。回到预存列：设置文件 `dynamic_adjustment_mode: stored` 或环境变量 `KH_DYNAMIC_ADJUSTMENT=stored`。
+- **下载后自动同步除权记录**：`kh data download/sync`、统一数据下载和主界面数据补充完成后顺带同步，只用通达信客户端或 MiniQMT，不动用后台 Key，失败只提示。关闭：`--no-sync-actions`、设置 `auto_sync_corporate_actions: false` 或 `KH_AUTO_SYNC_ACTIONS=0`。
+- **撮合**：科创板 200 股起 1 股递增、北交所 100 股起 1 股递增、其余 100 股整数倍，卖出可一次卖完零股；主板 ST 按日线 `isST` 判断涨跌幅（2026-07-06 前 5%、之后 10%）；一字板拒市价单；复权回测用复权昨收判涨跌停。规则细节见 `references/backtesting.md`。
+- **印花税**：`trade_cost.stamp_tax_mode: a_share_legal` 按成交日期用法定税率（GUI「按法定日期」，新配置默认勾选，旧配置仍按 `fixed`）。
+- **框架风控**：`risk.enabled: true` 后 `position_limit` / `order_limit` / `loss_limit` 才生效，默认关闭。
+- **口径变化（旧回测重开数值可能变）**：胜率、盈亏比、最大单笔盈亏改为扣费后平仓盈亏；行情时间统一北京时间；`khKline` 日线及多日周期在 15:00 前不含当天整根。用户说“升级后结果变了”时，先对照 `references/troubleshooting.md` 的 v3.5.0 一节。
+- `khDuckWrite` 改写价格列时拒绝 ≤0 的值；K 线写入一律拒绝有成交但开高低收全为 0 或收盘价 ≤0 的行。
 
 ### DuckDB 大批量导入与短锁写入（v3.3.6.1+）
 

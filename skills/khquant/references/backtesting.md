@@ -22,6 +22,7 @@ kh run <配置文件.kh> [选项]
     "trade_cost": {
       "commission_rate": 0.0003,
       "stamp_tax_rate": 0.001,
+      "stamp_tax_mode": "a_share_legal",
       "min_commission": 5.0,
       "flow_fee": 0.1,
       "slippage": {
@@ -42,6 +43,7 @@ kh run <配置文件.kh> [选项]
     "dividend_type": "none"
   },
   "risk": {
+    "enabled": false,
     "position_limit": 0.95,
     "order_limit": 100,
     "loss_limit": 0.1
@@ -62,11 +64,15 @@ kh run <配置文件.kh> [选项]
 | `data.stock_list` | 股票池（代码数组）|
 | `backtest.trade_cost.commission_rate` | 佣金率（默认 0.0003 即万三）|
 | `backtest.trade_cost.stamp_tax_rate` | 印花税率（默认 0.001 即千一，仅卖出收取）|
-| `backtest.trade_cost.flow_fee` | 过户费（默认 0.1 元/笔）|
+| `backtest.trade_cost.stamp_tax_mode` | 印花税口径：`fixed`（按上面的固定税率，旧配置缺省值）或 `a_share_legal`（按成交日期用法定税率，v3.5.0 GUI 新建配置默认）|
+| `backtest.trade_cost.flow_fee` | 流量费（元/笔）|
 | `backtest.trade_cost.slippage.type` | 滑点类型：`tick`（绝对值）或 `ratio`（比例，应用时减半）|
 | `backtest.trigger.type` | 触发方式：`tick`/`1m`/`5m`/`1d`/`custom` |
 | `backtest.trigger.daily_trigger_cap` | 日线多次触发上限（仅 1d 模式，默认 1）|
+| `risk.enabled` | 框架风控总开关（v3.5.0+，默认 `false`；关闭时下面三项不生效）|
 | `risk.position_limit` | 最大仓位比例（默认 0.95）|
+| `risk.order_limit` | 每日最多成交笔数（默认 100）|
+| `risk.loss_limit` | 总资产较初始资金亏损达到该比例后停止买入（默认 0.1）|
 
 ## CLI 参数覆盖
 
@@ -193,6 +199,24 @@ kh run config.kh --json 2>nul
 # 覆盖时间区间再跑
 kh run config.kh --start 20230101 --end 20231231 --report
 ```
+
+## 撮合、费用与风控规则（v3.5.0+）
+
+v3.5.0 的撮合更贴近交易所规则，旧策略重跑结果可能变化：
+
+- **申报数量**：科创板（688/689）200 股起、超出部分 1 股递增；北交所 100 股起、1 股递增；其余股票和场内基金按 100 股整数倍。卖出可以一次卖完全部可卖数量（含零股）。不合规的委托直接拒单，日志提示“申报数量不合规”。`generate_signal`、`calculate_max_buy_volume` 已按这套规则取整；手写 `volume` 时要自己注意。
+- **ST 涨跌幅**：沪深主板 ST/\*ST 按回测当日日线的 `isST` 判断，2026-07-06 前 5%、之后 10%。日线没有 `isST` 字段（BaoStock 日线带这个字段）时提示一次，按名称判断，仍判断不了就按普通股票。
+- **一字板**：开盘=最高=最低=涨（跌）停价时，市价单也拒绝买入（卖出）。盘中打开过的涨跌停，市价单仍可成交。
+- **复权回测的涨跌停**：用上一交易日同复权口径的日线收盘价当昨收算涨跌停；不复权分钟回测也改用上一交易日日线收盘价（分钟线 `preClose` 是上一分钟收盘）。取不到就跳过校验，不误拒。
+- **价格 ≤0**：委托价或成交价 ≤0（前复权可能出现）一律拒单。
+- **印花税**：`stamp_tax_mode: a_share_legal` 按成交日期查法定税率（2023-08-28 起卖出 0.05%；2008-09-19 前买卖双边征收，0.1%～0.5% 不等），ETF/基金免征。GUI 勾「按法定日期」即为此项，此时固定税率框不生效。旧配置没有这个字段时按 `fixed`，结果不变。
+- **框架风控**：`risk.enabled: true` 后，每笔成交前检查：
+  - `position_limit`：买入后总持仓市值/总资产不超过该比例。策略原始申报超出时按申报规则缩量，挂单或部分成交超出时整笔拒绝。
+  - `order_limit`：每个交易日买卖合计最多成交笔数，达到后当日后续成交拒绝。
+  - `loss_limit`：总资产较初始资金亏损达到该比例时拒绝买入，卖出不受限；资产回到线上后恢复买入。
+  - 默认关闭。历史配置里虽然写着这三项，但没有 `enabled: true` 就不生效，结果和以前一样。
+- **行情时间**：一律按北京时间（UTC+8）换算，回测结果与本机时区无关。
+- **单日回测**：起止为同一交易日也会写汇总；区间内没有交易日时开始前就提示。
 
 ## T+0 与 T+1 模式
 
